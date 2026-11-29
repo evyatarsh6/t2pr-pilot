@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const productSchema = z.object({
   id: z.string().min(1),
-  name: z.string().min(1).max(120),
+  name: z.string().trim().min(1).max(120),
   description: z.string().max(1000).default(''),
   priceCents: z.number().int().nonnegative(),
   stock: z.number().int().nonnegative(),
