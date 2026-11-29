@@ -69,6 +69,19 @@ describe('App', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Order failed: Not enough stock for Beans');
   });
 
+  it('lowers a cart line by one and removes it at zero', async () => {
+    const user = userEvent.setup();
+    render(<App api={fakeApi()} />);
+    const add = await screen.findByRole('button', { name: 'Add Beans' });
+    await user.click(add);
+    await user.click(add);
+    expect(screen.getByText(/Beans × 2/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove one Beans' }));
+    expect(screen.getByText(/Beans × 1/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove one Beans' }));
+    expect(screen.getByText('Your cart is empty.')).toBeInTheDocument();
+  });
+
   it('shows an error when the shop cannot load', async () => {
     render(<App api={fakeApi({ listProducts: vi.fn(async () => Promise.reject(new Error('HTTP 502'))) })} />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the shop: HTTP 502');
