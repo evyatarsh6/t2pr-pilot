@@ -1,5 +1,5 @@
 import type { Product } from '@t2pr/shared';
-import { addToCart, cartItems, cartTotalCents, removeFromCart } from './cart';
+import { addToCart, cartItems, cartTotalCents, removeFromCart, removeOneFromCart } from './cart';
 
 const kettle: Product = { id: 'p-2', name: 'Kettle', description: '', priceCents: 5900, stock: 2 };
 const mug: Product = { id: 'p-3', name: 'Mug', description: '', priceCents: 1450, stock: 10 };
@@ -23,5 +23,20 @@ describe('cart', () => {
 
   it('removes a product', () => {
     expect(removeFromCart({ 'p-2': 1, 'p-3': 2 }, 'p-2')).toEqual({ 'p-3': 2 });
+  });
+});
+
+describe('removeOneFromCart', () => {
+  it('lowers quantity by one', () => {
+    expect(removeOneFromCart({ 'p-2': 3 }, 'p-2')).toEqual({ 'p-2': 2 });
+  });
+
+  it('removes the line when quantity reaches zero', () => {
+    expect(removeOneFromCart({ 'p-2': 1, 'p-3': 2 }, 'p-2')).toEqual({ 'p-3': 2 });
+  });
+
+  it('leaves the cart unchanged for an unknown product', () => {
+    const cart = { 'p-2': 1 };
+    expect(removeOneFromCart(cart, 'nope')).toBe(cart);
   });
 });
