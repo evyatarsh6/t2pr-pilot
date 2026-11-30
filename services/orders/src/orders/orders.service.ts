@@ -55,9 +55,11 @@ export class OrdersService {
       if (error instanceof CatalogUnavailableError) throw new ServiceUnavailableException('Catalog is unavailable');
       throw error;
     }
+    const note = input.note?.trim();
     return this.repo.save({
       id: this.repo.newId(),
       customerEmail: input.customerEmail,
+      ...(note ? { note } : {}),
       lines,
       totalCents: orderTotal(lines),
       status: 'placed',

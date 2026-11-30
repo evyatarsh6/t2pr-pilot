@@ -55,6 +55,40 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: 'Cancel o-1' })).toBeInTheDocument();
   });
 
+  it('sends the note from the checkout form', async () => {
+    const api = fakeApi();
+    const user = userEvent.setup();
+    render(<App api={api} />);
+    await user.click(await screen.findByRole('button', { name: 'Add Beans' }));
+    await user.type(screen.getByLabelText('Email'), 'dana@example.com');
+    await user.type(screen.getByLabelText('Note'), 'Leave at the door');
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    await screen.findByRole('status');
+    expect(api.placeOrder).toHaveBeenCalledWith({
+      customerEmail: 'dana@example.com',
+      items: [{ productId: 'p-1', quantity: 1 }],
+      note: 'Leave at the door',
+    });
+  });
+
+  it('shows the note in the order list', async () => {
+    const api = fakeApi({
+      listOrders: vi.fn(async () => [
+        {
+          id: 'o-9',
+          customerEmail: 'dana@example.com',
+          lines: [],
+          totalCents: 100,
+          status: 'placed' as const,
+          note: 'Ring twice',
+          createdAt: new Date().toISOString(),
+        },
+      ]),
+    });
+    render(<App api={api} />);
+    expect(await screen.findByText('Ring twice')).toBeInTheDocument();
+  });
+
   it('shows the error when the order is refused', async () => {
     const api = fakeApi({
       placeOrder: vi.fn(async () => {
