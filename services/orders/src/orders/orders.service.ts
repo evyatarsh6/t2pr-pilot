@@ -17,8 +17,12 @@ export class OrdersService {
     private readonly repo: OrdersRepository,
   ) {}
 
-  list(): Order[] {
-    return this.repo.findAll();
+  /** Lists all orders, or only those of one customer (email compared case-insensitively). */
+  list(email?: string): Order[] {
+    const all = this.repo.findAll();
+    if (email === undefined) return all;
+    const wanted = email.toLowerCase();
+    return all.filter((order) => order.customerEmail.toLowerCase() === wanted);
   }
 
   get(id: string): Order {
