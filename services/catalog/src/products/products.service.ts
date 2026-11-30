@@ -7,8 +7,12 @@ import { ProductsRepository } from './products.repository.js';
 export class ProductsService {
   constructor(private readonly repo: ProductsRepository) {}
 
-  list(): Product[] {
-    return this.repo.findAll();
+  /** Lists products; a non-empty `search` keeps those whose name contains it, ignoring case. */
+  list(search?: string): Product[] {
+    const all = this.repo.findAll();
+    const text = search?.trim().toLowerCase();
+    if (!text) return all;
+    return all.filter((p) => p.name.toLowerCase().includes(text));
   }
 
   get(id: string): Product {

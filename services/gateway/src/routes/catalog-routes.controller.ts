@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Res } from '@nestjs/common';
+import { Controller, Get, Param, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { UpstreamClient } from '../upstream/upstream.client.js';
 
@@ -8,8 +8,13 @@ export class CatalogRoutesController {
   constructor(private readonly upstream: UpstreamClient) {}
 
   @Get()
-  async list(@Res({ passthrough: true }) res: Response) {
-    const reply = await this.upstream.forward('catalog', 'GET', '/products');
+  async list(@Query('search') search: unknown, @Res({ passthrough: true }) res: Response) {
+    const params = new URLSearchParams();
+    for (const value of Array.isArray(search) ? search : [search]) {
+      if (value !== undefined) params.append('search', String(value));
+    }
+    const qs = params.toString();
+    const reply = await this.upstream.forward('catalog', 'GET', qs ? `/products?${qs}` : '/products');
     res.status(reply.status);
     return reply.body;
   }
