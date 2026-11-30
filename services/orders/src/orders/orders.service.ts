@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -12,6 +13,8 @@ import { OrdersRepository } from './orders.repository.js';
 
 @Injectable()
 export class OrdersService {
+  private readonly logger = new Logger(OrdersService.name);
+
   constructor(
     private readonly catalog: CatalogClient,
     private readonly repo: OrdersRepository,
@@ -51,7 +54,7 @@ export class OrdersService {
         });
       }
     } catch (error) {
-      await this.release(reserved);
+      await this.release(reserved, 'rollback');
       if (error instanceof CatalogUnavailableError) throw new ServiceUnavailableException('Catalog is unavailable');
       throw error;
     }
@@ -69,16 +72,20 @@ export class OrdersService {
   async cancel(id: string): Promise<Order> {
     const order = this.get(id);
     if (order.status === 'cancelled') throw new ConflictException(`Order ${id} is already cancelled`);
-    await this.release(order.lines);
+    await this.release(order.lines, order.id);
     return this.repo.save({ ...order, status: 'cancelled' });
   }
 
-  private async release(items: { productId: string; quantity: number }[]): Promise<void> {
+  /** Best effort: a lost release only leaves stock lower than it should be, so it is logged, not thrown. */
+  private async release(items: { productId: string; quantity: number }[], orderRef: string): Promise<void> {
     for (const item of items) {
       try {
         await this.catalog.adjustStock(item.productId, item.quantity);
-      } catch {
-        // Best effort: a lost release only leaves stock lower than it should be; it never oversells.
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.logger.warn(
+          `Stock release failed for order ${orderRef}: product ${item.productId}, quantity ${item.quantity}: ${message}`,
+        );
       }
     }
   }
