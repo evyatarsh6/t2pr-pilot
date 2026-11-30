@@ -9,6 +9,11 @@ export function addToCart(cart: Cart, product: Product): Cart {
   return { ...cart, [product.id]: current + 1 };
 }
 
+/** Whether one more unit of the product can be added. */
+export function canAddToCart(cart: Cart, product: Product): boolean {
+  return (cart[product.id] ?? 0) < product.stock;
+}
+
 export function removeFromCart(cart: Cart, productId: string): Cart {
   const { [productId]: _removed, ...rest } = cart;
   return rest;

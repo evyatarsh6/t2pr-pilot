@@ -39,6 +39,16 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Add Kettle' })).toBeDisabled();
   });
 
+  it('disables Add once the cart holds all the stock', async () => {
+    const one: Product[] = [{ id: 'p-9', name: 'Filter', description: '', priceCents: 100, stock: 1 }];
+    const user = userEvent.setup();
+    render(<App api={fakeApi({ listProducts: vi.fn(async () => one) })} />);
+    const add = await screen.findByRole('button', { name: 'Add Filter' });
+    expect(add).toBeEnabled();
+    await user.click(add);
+    expect(add).toBeDisabled();
+  });
+
   it('places an order from the cart', async () => {
     const api = fakeApi();
     const user = userEvent.setup();
