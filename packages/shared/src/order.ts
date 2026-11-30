@@ -9,6 +9,12 @@ export const orderItemInputSchema = z.object({
 export const createOrderSchema = z.object({
   customerEmail: z.email(),
   items: z.array(orderItemInputSchema).min(1).max(50),
+  note: z
+    .string()
+    .trim()
+    .max(280)
+    .transform((s) => (s === '' ? undefined : s))
+    .optional(),
 });
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
@@ -29,6 +35,7 @@ export interface Order {
   lines: OrderLine[];
   totalCents: Cents;
   status: OrderStatus;
+  note?: string;
   createdAt: string;
 }
 
