@@ -12,6 +12,18 @@ export type Product = z.infer<typeof productSchema>;
 export const createProductSchema = productSchema.omit({ id: true });
 export type CreateProductInput = z.input<typeof createProductSchema>;
 
+/** Body of PATCH /products/:id: any of name, description, priceCents (at least one); other fields are refused. */
+export const updateProductSchema = z
+  .object({
+    name: z.string().min(1).max(120),
+    description: z.string().max(1000),
+    priceCents: z.number().int().nonnegative(),
+  })
+  .partial()
+  .strict()
+  .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'At least one field is required' });
+export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+
 /** Body of PATCH /products/:id/stock: a positive delta adds stock, a negative one removes it. */
 export const adjustStockSchema = z.object({
   delta: z.number().int(),

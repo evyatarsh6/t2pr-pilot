@@ -46,4 +46,29 @@ describe('catalog API', () => {
   it('PATCH /products/:id/stock answers 409 when stock would go negative', async () => {
     await request(app.getHttpServer()).patch('/products/p-2/stock').send({ delta: -50 }).expect(409);
   });
+
+  describe('PATCH /products/:id', () => {
+    it('changes the price and leaves stock alone', async () => {
+      const before = (await request(app.getHttpServer()).get('/products/p-1').expect(200)).body;
+      const res = await request(app.getHttpServer()).patch('/products/p-1').send({ priceCents: 1234 }).expect(200);
+      expect(res.body).toEqual({ ...before, priceCents: 1234 });
+      const after = (await request(app.getHttpServer()).get('/products/p-1').expect(200)).body;
+      expect(after.stock).toBe(before.stock);
+      expect(after.priceCents).toBe(1234);
+    });
+
+    it('changes the name', async () => {
+      const res = await request(app.getHttpServer()).patch('/products/p-1').send({ name: 'Renamed' }).expect(200);
+      expect(res.body.name).toBe('Renamed');
+    });
+
+    it('answers 404 for an unknown id', async () => {
+      await request(app.getHttpServer()).patch('/products/p-999').send({ name: 'x' }).expect(404);
+    });
+
+    it('answers 400 for an empty body or a stock field', async () => {
+      await request(app.getHttpServer()).patch('/products/p-1').send({}).expect(400);
+      await request(app.getHttpServer()).patch('/products/p-1').send({ stock: 5 }).expect(400);
+    });
+  });
 });
