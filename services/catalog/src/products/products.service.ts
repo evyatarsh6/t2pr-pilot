@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import type { CreateProductInput, Product } from '@t2pr/shared';
+import type { CreateProductInput, Product, UpdateProductInput } from '@t2pr/shared';
 import { createProductSchema } from '@t2pr/shared';
 import { ProductsRepository } from './products.repository.js';
 
@@ -19,6 +19,17 @@ export class ProductsService {
 
   create(input: CreateProductInput): Product {
     return this.repo.insert(createProductSchema.parse(input));
+  }
+
+  /** Changes name, description and/or price. Stock and id are never changed here. */
+  update(id: string, changes: UpdateProductInput): Product {
+    const product = this.get(id);
+    return this.repo.save({
+      ...product,
+      name: changes.name ?? product.name,
+      description: changes.description ?? product.description,
+      priceCents: changes.priceCents ?? product.priceCents,
+    });
   }
 
   /** Changes stock by `delta`. Stock never goes below zero: such a change is refused with 409. */
