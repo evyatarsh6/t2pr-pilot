@@ -23,6 +23,7 @@ function fakeApi(overrides: Partial<ShopApi> = {}): ShopApi {
         totalCents: 2490,
         status: 'placed',
         createdAt: new Date().toISOString(),
+        ...(input.note ? { note: input.note } : {}),
       };
       orders.push(order);
       return order;
@@ -53,6 +54,24 @@ describe('App', () => {
       items: [{ productId: 'p-1', quantity: 1 }],
     });
     expect(await screen.findByRole('button', { name: 'Cancel o-1' })).toBeInTheDocument();
+  });
+
+  it('sends the note from the checkout form and shows it in the order list', async () => {
+    const api = fakeApi();
+    const user = userEvent.setup();
+    render(<App api={api} />);
+    await user.click(await screen.findByRole('button', { name: 'Add Beans' }));
+    await user.type(screen.getByLabelText('Email'), 'dana@example.com');
+    expect(screen.getByLabelText('Note')).toHaveAttribute('maxlength', '280');
+    await user.type(screen.getByLabelText('Note'), '  Leave at the door ');
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Order o-1 placed.');
+    expect(api.placeOrder).toHaveBeenCalledWith({
+      customerEmail: 'dana@example.com',
+      items: [{ productId: 'p-1', quantity: 1 }],
+      note: 'Leave at the door',
+    });
+    expect(await screen.findByText('Leave at the door')).toBeInTheDocument();
   });
 
   it('shows the error when the order is refused', async () => {
