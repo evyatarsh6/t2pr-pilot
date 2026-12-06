@@ -1,7 +1,7 @@
 import type { Order, Product } from '@t2pr/shared';
 import { useCallback, useEffect, useState } from 'react';
 import type { ShopApi } from './api';
-import { addToCart, cartItems, removeFromCart, type Cart } from './cart';
+import { addToCart, cartItems, decrementInCart, removeFromCart, type Cart } from './cart';
 import { CartPanel } from './components/CartPanel';
 import { OrderList } from './components/OrderList';
 import { ProductList } from './components/ProductList';
@@ -65,6 +65,7 @@ export function App({ api }: { api: ShopApi }) {
         products={products}
         busy={busy}
         onRemove={(id) => setCart((c) => removeFromCart(c, id))}
+        onRemoveOne={(id) => setCart((c) => decrementInCart(c, id))}
         onCheckout={checkout}
       />
       <OrderList orders={orders} onCancel={cancel} />
