@@ -1,16 +1,19 @@
-import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import type { CreateOrderInput } from '@t2pr/shared';
 import { createOrderSchema } from '@t2pr/shared';
+import { z } from 'zod';
 import { ZodValidationPipe } from '../zod-validation.pipe.js';
 import { OrdersService } from './orders.service.js';
+
+const listQueryEmailSchema = z.email().optional();
 
 @Controller('orders')
 export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
 
   @Get()
-  list() {
-    return this.orders.list();
+  list(@Query('email', new ZodValidationPipe(listQueryEmailSchema)) email?: string) {
+    return this.orders.list(email);
   }
 
   @Get(':id')
