@@ -25,6 +25,16 @@ describe('OrdersService', () => {
     expect(catalog.products.get('p-2')?.stock).toBe(0);
   });
 
+  it('keeps the note of a placed order', async () => {
+    const order = await service.place({
+      customerEmail: 'dana@example.com',
+      items: [{ productId: 'p-1', quantity: 1 }],
+      note: 'Leave at the door',
+    });
+    expect(order.note).toBe('Leave at the door');
+    expect(service.get(order.id).note).toBe('Leave at the door');
+  });
+
   it('merges repeated items into one line', async () => {
     const order = await service.place({
       customerEmail: 'dana@example.com',

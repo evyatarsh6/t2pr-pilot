@@ -19,6 +19,7 @@ export function OrderList({ orders, onCancel }: Props) {
                 Cancel
               </button>
             )}
+            {o.note && <p className="order-note">{o.note}</p>}
           </li>
         ))}
       </ul>
