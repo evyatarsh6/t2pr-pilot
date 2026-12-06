@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { formatCents, type Product } from '@t2pr/shared';
 
 interface Props {
@@ -9,7 +10,7 @@ export function ProductList({ products, onAdd }: Props) {
   return (
     <ul className="products">
       {products.map((p) => (
-        <li key={p.id}>
+        <li key={p.id} className={clsx({ 'out-of-stock': p.stock === 0 })}>
           <strong>{p.name}</strong>
           <span>{formatCents(p.priceCents)}</span>
           <small>{p.stock > 0 ? `${p.stock} in stock` : 'Out of stock'}</small>
