@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { UpstreamClient } from '../upstream/upstream.client.js';
 
@@ -8,8 +8,9 @@ export class OrderRoutesController {
   constructor(private readonly upstream: UpstreamClient) {}
 
   @Get()
-  async list(@Res({ passthrough: true }) res: Response) {
-    const reply = await this.upstream.forward('orders', 'GET', '/orders');
+  async list(@Query('email') email: string | undefined, @Res({ passthrough: true }) res: Response) {
+    const path = email === undefined ? '/orders' : `/orders?email=${encodeURIComponent(String(email))}`;
+    const reply = await this.upstream.forward('orders', 'GET', path);
     res.status(reply.status);
     return reply.body;
   }
