@@ -55,6 +55,19 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: 'Cancel o-1' })).toBeInTheDocument();
   });
 
+  it('lowers a cart line by one with "Remove one"', async () => {
+    const user = userEvent.setup();
+    render(<App api={fakeApi()} />);
+    const add = await screen.findByRole('button', { name: 'Add Beans' });
+    await user.click(add);
+    await user.click(add);
+    expect(screen.getByText('Total: $49.80')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove one Beans' }));
+    expect(screen.getByText('Total: $24.90')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove one Beans' }));
+    expect(screen.getByText('Your cart is empty.')).toBeInTheDocument();
+  });
+
   it('shows the error when the order is refused', async () => {
     const api = fakeApi({
       placeOrder: vi.fn(async () => {
