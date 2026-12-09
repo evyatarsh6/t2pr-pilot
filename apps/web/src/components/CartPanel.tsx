@@ -7,10 +7,11 @@ interface Props {
   products: Product[];
   busy: boolean;
   onRemove(productId: string): void;
+  onRemoveOne(productId: string): void;
   onCheckout(email: string): void;
 }
 
-export function CartPanel({ cart, products, busy, onRemove, onCheckout }: Props) {
+export function CartPanel({ cart, products, busy, onRemove, onRemoveOne, onCheckout }: Props) {
   const [email, setEmail] = useState('');
   const lines = products.filter((p) => cart[p.id]);
   if (lines.length === 0) return <p className="cart-empty">Your cart is empty.</p>;
@@ -21,6 +22,9 @@ export function CartPanel({ cart, products, busy, onRemove, onCheckout }: Props)
         {lines.map((p) => (
           <li key={p.id}>
             {p.name} × {cart[p.id]}
+            <button type="button" onClick={() => onRemoveOne(p.id)} aria-label={`Remove one ${p.name}`}>
+              Remove one
+            </button>
             <button type="button" onClick={() => onRemove(p.id)} aria-label={`Remove ${p.name}`}>
               Remove
             </button>
