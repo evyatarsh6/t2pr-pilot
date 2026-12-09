@@ -14,6 +14,14 @@ export function removeFromCart(cart: Cart, productId: string): Cart {
   return rest;
 }
 
+/** Lowers one product's quantity by one; drops the entry when it reaches zero. */
+export function removeOneFromCart(cart: Cart, productId: string): Cart {
+  const current = cart[productId];
+  if (current === undefined) return cart;
+  if (current <= 1) return removeFromCart(cart, productId);
+  return { ...cart, [productId]: current - 1 };
+}
+
 export function cartTotalCents(cart: Cart, products: Product[]): number {
   return products.reduce((sum, p) => sum + (cart[p.id] ?? 0) * p.priceCents, 0);
 }
