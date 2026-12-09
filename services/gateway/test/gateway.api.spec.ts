@@ -44,6 +44,12 @@ describe('gateway API', () => {
     expect(upstream.calls).toEqual([{ service: 'catalog', method: 'GET', path: '/products', body: undefined }]);
   });
 
+  it('GET /api/products passes the search on to the catalog', async () => {
+    upstream.reply = { status: 200, body: [{ id: 'p-3' }] };
+    await request(app.getHttpServer()).get('/api/products').query({ search: 'ceramic mug' }).expect(200, [{ id: 'p-3' }]);
+    expect(upstream.calls).toEqual([{ service: 'catalog', method: 'GET', path: '/products?search=ceramic%20mug', body: undefined }]);
+  });
+
   it('passes the upstream status through', async () => {
     upstream.reply = { status: 404, body: { message: 'Product p-9 not found' } };
     await request(app.getHttpServer()).get('/api/products/p-9').expect(404);

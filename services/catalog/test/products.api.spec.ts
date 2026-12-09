@@ -25,6 +25,36 @@ describe('catalog API', () => {
     expect(res.body.map((p: { id: string }) => p.id)).toEqual(['p-1', 'p-2', 'p-3']);
   });
 
+  it('GET /products without search returns every product', async () => {
+    const res = await request(app.getHttpServer()).get('/products').expect(200);
+    expect(res.body.map((p: { id: string }) => p.id)).toEqual(['p-1', 'p-2', 'p-3']);
+  });
+
+  it('GET /products?search= returns the matching products', async () => {
+    const res = await request(app.getHttpServer()).get('/products').query({ search: 'mug' }).expect(200);
+    expect(res.body.map((p: { id: string }) => p.id)).toEqual(['p-3']);
+  });
+
+  it('GET /products?search= matches case-insensitively', async () => {
+    const res = await request(app.getHttpServer()).get('/products').query({ search: 'ESPRESSO' }).expect(200);
+    expect(res.body.map((p: { id: string }) => p.id)).toEqual(['p-1']);
+  });
+
+  it('GET /products?search= returns an empty list when nothing matches', async () => {
+    const res = await request(app.getHttpServer()).get('/products').query({ search: 'teapot' }).expect(200);
+    expect(res.body).toEqual([]);
+  });
+
+  it('GET /products with an empty search applies no filter', async () => {
+    const res = await request(app.getHttpServer()).get('/products').query({ search: '   ' }).expect(200);
+    expect(res.body.map((p: { id: string }) => p.id)).toEqual(['p-1', 'p-2', 'p-3']);
+  });
+
+  it('GET /products refuses a search longer than 100 characters', async () => {
+    const res = await request(app.getHttpServer()).get('/products').query({ search: 'a'.repeat(101) }).expect(400);
+    expect(res.body.message).toBe('Validation failed');
+  });
+
   it('GET /products/:id answers 404 for an unknown product', async () => {
     await request(app.getHttpServer()).get('/products/p-999').expect(404);
   });
