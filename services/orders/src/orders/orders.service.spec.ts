@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, ServiceUnavailableException } from '@nestjs/common';
+import { vi } from 'vitest';
 import { FakeCatalog, sampleProducts } from '../../test/fake-catalog.js';
 import { OrdersRepository } from './orders.repository.js';
 import { OrdersService } from './orders.service.js';
@@ -35,6 +36,37 @@ describe('OrdersService', () => {
     });
     expect(order.lines).toHaveLength(1);
     expect(order.lines[0]?.quantity).toBe(3);
+  });
+
+  it('refuses more than 100 of one product after merging, before reserving stock', async () => {
+    const spy = vi.spyOn(catalog, 'adjustStock');
+    const input = {
+      customerEmail: 'dana@example.com',
+      items: [
+        { productId: 'p-1', quantity: 100 },
+        { productId: 'p-1', quantity: 1 },
+      ],
+    };
+    await expect(service.place(input)).rejects.toThrow(BadRequestException);
+    await expect(service.place(input)).rejects.toThrow(/p-1/);
+    expect(spy).not.toHaveBeenCalled();
+    expect(catalog.products.get('p-1')?.stock).toBe(5);
+  });
+
+  it('accepts 60 + 40 of one product as one line of 100', async () => {
+    const p1 = catalog.products.get('p-1');
+    if (!p1) throw new Error('p-1 missing');
+    p1.stock = 100;
+    const order = await service.place({
+      customerEmail: 'dana@example.com',
+      items: [
+        { productId: 'p-1', quantity: 60 },
+        { productId: 'p-1', quantity: 40 },
+      ],
+    });
+    expect(order.lines).toHaveLength(1);
+    expect(order.lines[0]?.quantity).toBe(100);
+    expect(catalog.products.get('p-1')?.stock).toBe(0);
   });
 
   it('gives reserved stock back when a later item has too little stock', async () => {
