@@ -59,7 +59,7 @@ export function App({ api }: { api: ShopApi }) {
       <h1>Brew Supply</h1>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
-      <ProductList products={products} onAdd={(p) => setCart((c) => addToCart(c, p))} />
+      <ProductList products={products} cart={cart} onAdd={(p) => setCart((c) => addToCart(c, p))} />
       <CartPanel
         cart={cart}
         products={products}
