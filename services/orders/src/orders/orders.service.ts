@@ -33,6 +33,11 @@ export class OrdersService {
    */
   async place(input: CreateOrderInput): Promise<Order> {
     const items = mergeDuplicateItems(input.items);
+    for (const item of items) {
+      if (item.quantity > MAX_QUANTITY_PER_PRODUCT) {
+        throw new BadRequestException(`Product ${item.productId} is limited to ${MAX_QUANTITY_PER_PRODUCT} per order`);
+      }
+    }
     const lines: OrderLine[] = [];
     const reserved: { productId: string; quantity: number }[] = [];
     try {
@@ -83,6 +88,8 @@ export class OrdersService {
     }
   }
 }
+
+const MAX_QUANTITY_PER_PRODUCT = 100;
 
 function mergeDuplicateItems(items: CreateOrderInput['items']): CreateOrderInput['items'] {
   const merged = new Map<string, number>();
