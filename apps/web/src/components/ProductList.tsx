@@ -12,7 +12,7 @@ export function ProductList({ products, onAdd }: Props) {
         <li key={p.id}>
           <strong>{p.name}</strong>
           <span>{formatCents(p.priceCents)}</span>
-          <small>{p.stock > 0 ? `${p.stock} in stock` : 'Out of stock'}</small>
+          <small>{p.stock === 0 ? 'Out of stock' : p.stock <= 5 ? `Only ${p.stock} left` : `${p.stock} in stock`}</small>
           <button type="button" disabled={p.stock === 0} onClick={() => onAdd(p)} aria-label={`Add ${p.name}`}>
             Add
           </button>
