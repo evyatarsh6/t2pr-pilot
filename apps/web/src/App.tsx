@@ -29,11 +29,15 @@ export function App({ api }: { api: ShopApi }) {
     void refresh();
   }, [refresh]);
 
-  async function checkout(email: string) {
+  async function checkout(email: string, note: string) {
     setBusy(true);
     setNotice(null);
     try {
-      const order = await api.placeOrder({ customerEmail: email, items: cartItems(cart) });
+      const order = await api.placeOrder({
+        customerEmail: email,
+        items: cartItems(cart),
+        ...(note.trim() ? { note: note.trim() } : {}),
+      });
       setCart({});
       setNotice(`Order ${order.id} placed.`);
       setError(null);

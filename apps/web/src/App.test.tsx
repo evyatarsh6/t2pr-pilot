@@ -19,6 +19,7 @@ function fakeApi(overrides: Partial<ShopApi> = {}): ShopApi {
       const order: Order = {
         id: 'o-1',
         customerEmail: input.customerEmail,
+        ...(input.note ? { note: input.note } : {}),
         lines: [],
         totalCents: 2490,
         status: 'placed',
@@ -53,6 +54,22 @@ describe('App', () => {
       items: [{ productId: 'p-1', quantity: 1 }],
     });
     expect(await screen.findByRole('button', { name: 'Cancel o-1' })).toBeInTheDocument();
+  });
+
+  it('sends the note with the order and shows it in the order list', async () => {
+    const api = fakeApi();
+    const user = userEvent.setup();
+    render(<App api={api} />);
+    await user.click(await screen.findByRole('button', { name: 'Add Beans' }));
+    await user.type(screen.getByLabelText('Email'), 'dana@example.com');
+    await user.type(screen.getByLabelText('Note'), 'Ring the bell');
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    expect(api.placeOrder).toHaveBeenCalledWith({
+      customerEmail: 'dana@example.com',
+      items: [{ productId: 'p-1', quantity: 1 }],
+      note: 'Ring the bell',
+    });
+    expect(await screen.findByText('Ring the bell')).toBeInTheDocument();
   });
 
   it('shows the error when the order is refused', async () => {
