@@ -12,6 +12,12 @@ export const createOrderSchema = z.object({
 });
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
+/** Query of GET /orders: an optional customer email to list only that customer's orders. */
+export const listOrdersQuerySchema = z.object({
+  email: z.email().optional(),
+});
+export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;
+
 export const orderStatuses = ['placed', 'cancelled'] as const;
 export type OrderStatus = (typeof orderStatuses)[number];
 
