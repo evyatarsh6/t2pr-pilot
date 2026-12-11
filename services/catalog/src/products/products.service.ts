@@ -1,14 +1,15 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { CreateProductInput, Product } from '@t2pr/shared';
 import { createProductSchema } from '@t2pr/shared';
+import { filterProductsByName } from './filter-products.js';
 import { ProductsRepository } from './products.repository.js';
 
 @Injectable()
 export class ProductsService {
   constructor(private readonly repo: ProductsRepository) {}
 
-  list(): Product[] {
-    return this.repo.findAll();
+  list(search?: string): Product[] {
+    return filterProductsByName(this.repo.findAll(), search);
   }
 
   get(id: string): Product {

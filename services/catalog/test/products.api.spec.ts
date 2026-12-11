@@ -25,6 +25,33 @@ describe('catalog API', () => {
     expect(res.body.map((p: { id: string }) => p.id)).toEqual(['p-1', 'p-2', 'p-3']);
   });
 
+  it('GET /products?search= returns the products whose name matches', async () => {
+    const res = await request(app.getHttpServer()).get('/products').query({ search: 'mug' }).expect(200);
+    expect(res.body.map((p: { id: string }) => p.id)).toEqual(['p-3']);
+  });
+
+  it('GET /products?search= ignores case', async () => {
+    const res = await request(app.getHttpServer()).get('/products').query({ search: 'KETTLE' }).expect(200);
+    expect(res.body.map((p: { id: string }) => p.id)).toEqual(['p-2']);
+  });
+
+  it('GET /products?search= returns an empty list when nothing matches', async () => {
+    await request(app.getHttpServer()).get('/products').query({ search: 'teapot' }).expect(200, []);
+  });
+
+  it('GET /products treats a blank search as no filter', async () => {
+    const res = await request(app.getHttpServer()).get('/products').query({ search: '   ' }).expect(200);
+    expect(res.body.map((p: { id: string }) => p.id)).toEqual(['p-1', 'p-2', 'p-3']);
+  });
+
+  it('GET /products refuses a search longer than 100 characters', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/products')
+      .query({ search: 'a'.repeat(101) })
+      .expect(400);
+    expect(res.body.issues.map((i: { path: string }) => i.path)).toContain('search');
+  });
+
   it('GET /products/:id answers 404 for an unknown product', async () => {
     await request(app.getHttpServer()).get('/products/p-999').expect(404);
   });
