@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -10,11 +11,14 @@ import { orderTotal } from '@t2pr/shared';
 import { CatalogClient, CatalogUnavailableError } from '../catalog/catalog.client.js';
 import { OrdersRepository } from './orders.repository.js';
 
+export type ReleaseContext = { kind: 'order'; orderId: string } | { kind: 'rollback' };
+
 @Injectable()
 export class OrdersService {
   constructor(
     private readonly catalog: CatalogClient,
     private readonly repo: OrdersRepository,
+    private readonly logger: Logger,
   ) {}
 
   list(): Order[] {
@@ -51,7 +55,7 @@ export class OrdersService {
         });
       }
     } catch (error) {
-      await this.release(reserved);
+      await this.release(reserved, { kind: 'rollback' });
       if (error instanceof CatalogUnavailableError) throw new ServiceUnavailableException('Catalog is unavailable');
       throw error;
     }
@@ -69,16 +73,17 @@ export class OrdersService {
   async cancel(id: string): Promise<Order> {
     const order = this.get(id);
     if (order.status === 'cancelled') throw new ConflictException(`Order ${id} is already cancelled`);
-    await this.release(order.lines);
+    await this.release(order.lines, { kind: 'order', orderId: order.id });
     return this.repo.save({ ...order, status: 'cancelled' });
   }
 
-  private async release(items: { productId: string; quantity: number }[]): Promise<void> {
+  private async release(items: { productId: string; quantity: number }[], context: ReleaseContext): Promise<void> {
     for (const item of items) {
       try {
         await this.catalog.adjustStock(item.productId, item.quantity);
-      } catch {
-        // Best effort: a lost release only leaves stock lower than it should be; it never oversells.
+      } catch (error) {
+        // Best effort: a lost release only leaves stock lower than it should be; it never oversells. Log it so it can be fixed by hand.
+        this.logger.warn(releaseFailureMessage(context, item, error));
       }
     }
   }
@@ -88,4 +93,14 @@ function mergeDuplicateItems(items: CreateOrderInput['items']): CreateOrderInput
   const merged = new Map<string, number>();
   for (const item of items) merged.set(item.productId, (merged.get(item.productId) ?? 0) + item.quantity);
   return [...merged].map(([productId, quantity]) => ({ productId, quantity }));
+}
+
+function releaseFailureMessage(
+  context: ReleaseContext,
+  item: { productId: string; quantity: number },
+  error: unknown,
+): string {
+  const target = context.kind === 'order' ? `order ${context.orderId}` : 'rollback';
+  const reason = error instanceof Error ? error.message : String(error);
+  return `Stock release failed for ${target}: product ${item.productId}, quantity ${item.quantity}: ${reason}`;
 }

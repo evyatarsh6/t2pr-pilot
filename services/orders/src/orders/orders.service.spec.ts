@@ -1,15 +1,22 @@
-import { BadRequestException, ConflictException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ServiceUnavailableException,
+  type Logger,
+} from '@nestjs/common';
 import { FakeCatalog, sampleProducts } from '../../test/fake-catalog.js';
 import { OrdersRepository } from './orders.repository.js';
 import { OrdersService } from './orders.service.js';
 
 describe('OrdersService', () => {
   let catalog: FakeCatalog;
+  let logger: { warn: ReturnType<typeof vi.fn> };
   let service: OrdersService;
 
   beforeEach(() => {
     catalog = new FakeCatalog(sampleProducts());
-    service = new OrdersService(catalog, new OrdersRepository());
+    logger = { warn: vi.fn() };
+    service = new OrdersService(catalog, new OrdersRepository(), logger as unknown as Logger);
   });
 
   it('places an order, prices it from the catalog and reserves stock', async () => {
