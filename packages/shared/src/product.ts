@@ -17,3 +17,9 @@ export const adjustStockSchema = z.object({
   delta: z.number().int(),
 });
 export type AdjustStockInput = z.infer<typeof adjustStockSchema>;
+
+/** Query of GET /products: `search` keeps only the products whose name contains it, case-insensitive. It is trimmed; empty means no filter. */
+export const listProductsQuerySchema = z.object({
+  search: z.string().trim().max(100).optional(),
+});
+export type ListProductsQuery = z.infer<typeof listProductsQuerySchema>;
