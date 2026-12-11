@@ -46,4 +46,38 @@ describe('catalog API', () => {
   it('PATCH /products/:id/stock answers 409 when stock would go negative', async () => {
     await request(app.getHttpServer()).patch('/products/p-2/stock').send({ delta: -50 }).expect(409);
   });
+
+  it('PATCH /products/:id changes the price', async () => {
+    const res = await request(app.getHttpServer()).patch('/products/p-1').send({ priceCents: 2690 }).expect(200);
+    expect(res.body).toMatchObject({
+      id: 'p-1',
+      priceCents: 2690,
+      name: 'Espresso beans, 1 kg',
+      description: 'Dark roast, whole beans.',
+    });
+  });
+
+  it('PATCH /products/:id changes the name', async () => {
+    const res = await request(app.getHttpServer()).patch('/products/p-2').send({ name: 'Gooseneck kettle' }).expect(200);
+    expect(res.body).toMatchObject({ id: 'p-2', name: 'Gooseneck kettle', priceCents: 5900 });
+  });
+
+  it('PATCH /products/:id answers 404 for an unknown product', async () => {
+    await request(app.getHttpServer()).patch('/products/p-999').send({ priceCents: 100 }).expect(404);
+  });
+
+  it('PATCH /products/:id answers 400 for an empty body', async () => {
+    await request(app.getHttpServer()).patch('/products/p-1').send({}).expect(400);
+  });
+
+  it('PATCH /products/:id answers 400 when stock is given', async () => {
+    await request(app.getHttpServer()).patch('/products/p-1').send({ stock: 0 }).expect(400);
+  });
+
+  it('PATCH /products/:id leaves stock unchanged', async () => {
+    const res = await request(app.getHttpServer()).patch('/products/p-1').send({ priceCents: 2000 }).expect(200);
+    expect(res.body.stock).toBe(40);
+    const after = await request(app.getHttpServer()).get('/products/p-1').expect(200);
+    expect(after.body.stock).toBe(40);
+  });
 });
