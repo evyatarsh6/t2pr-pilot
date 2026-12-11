@@ -58,6 +58,7 @@ export class OrdersService {
     return this.repo.save({
       id: this.repo.newId(),
       customerEmail: input.customerEmail,
+      ...(input.note ? { note: input.note } : {}),
       lines,
       totalCents: orderTotal(lines),
       status: 'placed',
