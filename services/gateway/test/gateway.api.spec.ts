@@ -56,6 +56,16 @@ describe('gateway API', () => {
     expect(upstream.calls[0]).toEqual({ service: 'orders', method: 'POST', path: '/orders', body: order });
   });
 
+  it('GET /api/orders passes the email query to the order service', async () => {
+    upstream.reply = { status: 200, body: [{ id: 'o-1' }] };
+    await request(app.getHttpServer()).get('/api/orders').query({ email: 'dana@example.com' }).expect(200, [{ id: 'o-1' }]);
+    await request(app.getHttpServer()).get('/api/orders').expect(200);
+    expect(upstream.calls).toEqual([
+      { service: 'orders', method: 'GET', path: '/orders?email=dana%40example.com', body: undefined },
+      { service: 'orders', method: 'GET', path: '/orders', body: undefined },
+    ]);
+  });
+
   it('does not expose product creation', async () => {
     await request(app.getHttpServer()).post('/api/products').send({}).expect(404);
     expect(upstream.calls).toHaveLength(0);
