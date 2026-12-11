@@ -1,4 +1,4 @@
-import { createOrderSchema, orderTotal } from './order.js';
+import { createOrderSchema, listOrdersQuerySchema, orderTotal } from './order.js';
 import { formatCents } from './money.js';
 
 describe('createOrderSchema', () => {
@@ -17,6 +17,17 @@ describe('createOrderSchema', () => {
       const paths = parsed.error.issues.map((i) => i.path.join('.'));
       expect(paths).toEqual(expect.arrayContaining(['customerEmail', 'items']));
     }
+  });
+});
+
+describe('listOrdersQuerySchema', () => {
+  it('accepts an empty query and a valid email', () => {
+    expect(listOrdersQuerySchema.safeParse({}).success).toBe(true);
+    expect(listOrdersQuerySchema.safeParse({ email: 'dana@example.com' }).success).toBe(true);
+  });
+
+  it('rejects an invalid email', () => {
+    expect(listOrdersQuerySchema.safeParse({ email: 'not-an-email' }).success).toBe(false);
   });
 });
 
