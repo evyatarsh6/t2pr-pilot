@@ -55,6 +55,18 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: 'Cancel o-1' })).toBeInTheDocument();
   });
 
+  it('disables Add once the cart holds all the stock', async () => {
+    const api = fakeApi({
+      listProducts: vi.fn(async () => [{ id: 'p-9', name: 'Filter', description: '', priceCents: 500, stock: 1 }]),
+    });
+    const user = userEvent.setup();
+    render(<App api={api} />);
+    const add = await screen.findByRole('button', { name: 'Add Filter' });
+    expect(add).toBeEnabled();
+    await user.click(add);
+    expect(screen.getByRole('button', { name: 'Add Filter' })).toBeDisabled();
+  });
+
   it('shows the error when the order is refused', async () => {
     const api = fakeApi({
       placeOrder: vi.fn(async () => {
