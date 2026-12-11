@@ -1,4 +1,5 @@
 import { formatCents, type Order } from '@t2pr/shared';
+import { formatOrderDate, sortOrdersNewestFirst } from '../orders';
 
 interface Props {
   orders: Order[];
@@ -11,9 +12,9 @@ export function OrderList({ orders, onCancel }: Props) {
     <section aria-label="Orders">
       <h2>Your orders</h2>
       <ul>
-        {orders.map((o) => (
+        {sortOrdersNewestFirst(orders).map((o) => (
           <li key={o.id}>
-            {o.id}: {formatCents(o.totalCents)} ({o.status})
+            {o.id}: {formatCents(o.totalCents)} ({o.status}) placed <time dateTime={o.createdAt}>{formatOrderDate(o.createdAt)}</time>
             {o.status === 'placed' && (
               <button type="button" onClick={() => onCancel(o.id)} aria-label={`Cancel ${o.id}`}>
                 Cancel
