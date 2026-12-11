@@ -17,8 +17,10 @@ export class OrdersService {
     private readonly repo: OrdersRepository,
   ) {}
 
-  list(): Order[] {
-    return this.repo.findAll();
+  /** Lists all orders, or only those of one customer when an email is given (case-insensitive). */
+  list(email?: string): Order[] {
+    const orders = this.repo.findAll();
+    return email === undefined ? orders : orders.filter((order) => isCustomerEmail(order, email));
   }
 
   get(id: string): Order {
@@ -82,6 +84,10 @@ export class OrdersService {
       }
     }
   }
+}
+
+function isCustomerEmail(order: Order, email: string): boolean {
+  return order.customerEmail.toLowerCase() === email.toLowerCase();
 }
 
 function mergeDuplicateItems(items: CreateOrderInput['items']): CreateOrderInput['items'] {
