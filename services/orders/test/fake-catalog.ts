@@ -5,6 +5,7 @@ import { CatalogClient, CatalogUnavailableError } from '../src/catalog/catalog.c
 export class FakeCatalog extends CatalogClient {
   readonly products = new Map<string, Product>();
   down = false;
+  failReleases = false;
 
   constructor(products: Product[]) {
     super();
@@ -18,6 +19,7 @@ export class FakeCatalog extends CatalogClient {
 
   async adjustStock(id: string, delta: number): Promise<boolean> {
     if (this.down) throw new CatalogUnavailableError('down');
+    if (this.failReleases && delta > 0) throw new Error('catalog refused release');
     const p = this.products.get(id);
     if (!p || p.stock + delta < 0) return false;
     p.stock += delta;
