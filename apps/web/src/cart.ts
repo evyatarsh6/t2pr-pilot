@@ -2,11 +2,15 @@ import type { Product } from '@t2pr/shared';
 
 export type Cart = Record<string, number>;
 
+/** True when one more unit of the product fits within its stock. */
+export function canAddToCart(cart: Cart, product: Product): boolean {
+  return (cart[product.id] ?? 0) < product.stock;
+}
+
 /** Adds one unit, never more than the product's stock. */
 export function addToCart(cart: Cart, product: Product): Cart {
-  const current = cart[product.id] ?? 0;
-  if (current >= product.stock) return cart;
-  return { ...cart, [product.id]: current + 1 };
+  if (!canAddToCart(cart, product)) return cart;
+  return { ...cart, [product.id]: (cart[product.id] ?? 0) + 1 };
 }
 
 export function removeFromCart(cart: Cart, productId: string): Cart {

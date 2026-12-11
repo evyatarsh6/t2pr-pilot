@@ -1,7 +1,7 @@
 import type { Order, Product } from '@t2pr/shared';
 import { useCallback, useEffect, useState } from 'react';
 import type { ShopApi } from './api';
-import { addToCart, cartItems, removeFromCart, type Cart } from './cart';
+import { addToCart, canAddToCart, cartItems, removeFromCart, type Cart } from './cart';
 import { CartPanel } from './components/CartPanel';
 import { OrderList } from './components/OrderList';
 import { ProductList } from './components/ProductList';
@@ -59,7 +59,11 @@ export function App({ api }: { api: ShopApi }) {
       <h1>Brew Supply</h1>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
-      <ProductList products={products} onAdd={(p) => setCart((c) => addToCart(c, p))} />
+      <ProductList
+        products={products}
+        canAdd={(p) => canAddToCart(cart, p)}
+        onAdd={(p) => setCart((c) => addToCart(c, p))}
+      />
       <CartPanel
         cart={cart}
         products={products}
