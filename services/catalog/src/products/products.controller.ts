@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
-import type { AdjustStockInput, CreateProductInput } from '@t2pr/shared';
-import { adjustStockSchema, createProductSchema } from '@t2pr/shared';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import type { AdjustStockInput, CreateProductInput, ListProductsQuery } from '@t2pr/shared';
+import { adjustStockSchema, createProductSchema, listProductsQuerySchema } from '@t2pr/shared';
 import { ZodValidationPipe } from '../zod-validation.pipe.js';
 import { ProductsService } from './products.service.js';
 
@@ -9,8 +9,8 @@ export class ProductsController {
   constructor(private readonly products: ProductsService) {}
 
   @Get()
-  list() {
-    return this.products.list();
+  list(@Query(new ZodValidationPipe(listProductsQuerySchema)) query: ListProductsQuery) {
+    return this.products.list(query.search);
   }
 
   @Get(':id')

@@ -7,8 +7,10 @@ import { ProductsRepository } from './products.repository.js';
 export class ProductsService {
   constructor(private readonly repo: ProductsRepository) {}
 
-  list(): Product[] {
-    return this.repo.findAll();
+  list(search?: string): Product[] {
+    if (!search) return this.repo.findAll();
+    const needle = search.toLowerCase();
+    return this.repo.findAll().filter((p) => p.name.toLowerCase().includes(needle));
   }
 
   get(id: string): Product {
