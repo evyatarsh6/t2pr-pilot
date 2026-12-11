@@ -78,4 +78,37 @@ describe('OrdersService', () => {
     expect(catalog.products.get('p-1')?.stock).toBe(5);
     await expect(service.cancel(order.id)).rejects.toThrow(ConflictException);
   });
+
+  it('logs a warning and still cancels when the stock release fails', async () => {
+    const order = await service.place({ customerEmail: 'dana@example.com', items: [{ productId: 'p-1', quantity: 4 }] });
+    catalog.failReleases = true;
+    const cancelled = await service.cancel(order.id);
+    expect(cancelled.status).toBe('cancelled');
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    const message = logger.warn.mock.calls[0]?.[0] as string;
+    expect(message).toContain(order.id);
+    expect(message).toContain('p-1');
+    expect(message).toContain('4');
+    expect(message).toContain('catalog refused release');
+  });
+
+  it('logs a warning for a failed rollback and still refuses the order with its original error', async () => {
+    catalog.failReleases = true;
+    await expect(
+      service.place({
+        customerEmail: 'dana@example.com',
+        items: [
+          { productId: 'p-1', quantity: 2 },
+          { productId: 'p-2', quantity: 2 },
+        ],
+      }),
+    ).rejects.toThrow(ConflictException);
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    const message = logger.warn.mock.calls[0]?.[0] as string;
+    expect(message).toContain('rollback');
+    expect(message).toContain('p-1');
+    expect(message).toContain('2');
+    expect(message).toContain('catalog refused release');
+    expect(catalog.products.get('p-1')?.stock).toBe(3);
+  });
 });
