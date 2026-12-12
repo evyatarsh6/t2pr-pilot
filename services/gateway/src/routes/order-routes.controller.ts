@@ -9,28 +9,28 @@ export class OrderRoutesController {
 
   @Get()
   async list(@Res({ passthrough: true }) res: Response) {
-    const reply = await this.upstream.forward('orders', 'GET', '/orders');
+    const reply = await this.upstream.send('orders', 'GET', ['orders']);
     res.status(reply.status);
     return reply.body;
   }
 
   @Get(':id')
   async get(@Param('id') id: string, @Res({ passthrough: true }) res: Response) {
-    const reply = await this.upstream.forward('orders', 'GET', `/orders/${encodeURIComponent(id)}`);
+    const reply = await this.upstream.send('orders', 'GET', ['orders', id]);
     res.status(reply.status);
     return reply.body;
   }
 
   @Post()
   async place(@Body() body: unknown, @Res({ passthrough: true }) res: Response) {
-    const reply = await this.upstream.forward('orders', 'POST', '/orders', body);
+    const reply = await this.upstream.send('orders', 'POST', ['orders'], { body });
     res.status(reply.status);
     return reply.body;
   }
 
   @Post(':id/cancel')
   async cancel(@Param('id') id: string, @Res({ passthrough: true }) res: Response) {
-    const reply = await this.upstream.forward('orders', 'POST', `/orders/${encodeURIComponent(id)}/cancel`);
+    const reply = await this.upstream.send('orders', 'POST', ['orders', id, 'cancel']);
     res.status(reply.status);
     return reply.body;
   }

@@ -9,14 +9,14 @@ export class CatalogRoutesController {
 
   @Get()
   async list(@Res({ passthrough: true }) res: Response) {
-    const reply = await this.upstream.forward('catalog', 'GET', '/products');
+    const reply = await this.upstream.send('catalog', 'GET', ['products']);
     res.status(reply.status);
     return reply.body;
   }
 
   @Get(':id')
   async get(@Param('id') id: string, @Res({ passthrough: true }) res: Response) {
-    const reply = await this.upstream.forward('catalog', 'GET', `/products/${encodeURIComponent(id)}`);
+    const reply = await this.upstream.send('catalog', 'GET', ['products', id]);
     res.status(reply.status);
     return reply.body;
   }
