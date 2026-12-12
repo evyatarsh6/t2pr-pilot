@@ -7,9 +7,33 @@ export interface UpstreamReply {
   body: unknown;
 }
 
+/** Query parameters for an upstream call; entries whose value is undefined are left out. */
+export type UpstreamQuery = Readonly<Record<string, string | undefined>>;
+
+/** Builds the upstream path: each segment encoded, joined with / after a leading /, then the query (if any entry is left). */
+export function buildUpstreamPath(path: readonly string[], query?: UpstreamQuery): string {
+  const pathname = '/' + path.map((segment) => encodeURIComponent(segment)).join('/');
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value !== undefined) params.append(key, value);
+  }
+  const search = params.toString();
+  return search ? `${pathname}?${search}` : pathname;
+}
+
 /** Forwards a request to one of the services behind the gateway. Tests replace it with a fake. */
 export abstract class UpstreamClient {
   abstract forward(service: UpstreamService, method: string, path: string, body?: unknown): Promise<UpstreamReply>;
+
+  /** Builds the upstream path from segments and a query object, then forwards the request. */
+  send(
+    service: UpstreamService,
+    method: string,
+    path: readonly string[],
+    options?: { query?: UpstreamQuery; body?: unknown },
+  ): Promise<UpstreamReply> {
+    return this.forward(service, method, buildUpstreamPath(path, options?.query), options?.body);
+  }
 }
 
 const DEFAULT_URLS: Record<UpstreamService, string> = {
