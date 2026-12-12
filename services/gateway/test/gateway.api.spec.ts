@@ -60,4 +60,28 @@ describe('gateway API', () => {
     await request(app.getHttpServer()).post('/api/products').send({}).expect(404);
     expect(upstream.calls).toHaveLength(0);
   });
+
+  it('GET /api/products/:id passes the encoded id to the catalog', async () => {
+    upstream.reply = { status: 200, body: { id: 'o 1' } };
+    await request(app.getHttpServer()).get('/api/products/o%201').expect(200, { id: 'o 1' });
+    expect(upstream.calls).toEqual([{ service: 'catalog', method: 'GET', path: '/products/o%201', body: undefined }]);
+  });
+
+  it('GET /api/orders goes to the order service', async () => {
+    upstream.reply = { status: 200, body: [{ id: 'o-1' }] };
+    await request(app.getHttpServer()).get('/api/orders').expect(200, [{ id: 'o-1' }]);
+    expect(upstream.calls).toEqual([{ service: 'orders', method: 'GET', path: '/orders', body: undefined }]);
+  });
+
+  it('GET /api/orders/:id passes the encoded id to the order service', async () => {
+    upstream.reply = { status: 200, body: { id: 'o 1' } };
+    await request(app.getHttpServer()).get('/api/orders/o%201').expect(200, { id: 'o 1' });
+    expect(upstream.calls).toEqual([{ service: 'orders', method: 'GET', path: '/orders/o%201', body: undefined }]);
+  });
+
+  it('POST /api/orders/:id/cancel passes the encoded id to the order service', async () => {
+    upstream.reply = { status: 200, body: { id: 'o 1', status: 'cancelled' } };
+    await request(app.getHttpServer()).post('/api/orders/o%201/cancel').expect(200, { id: 'o 1', status: 'cancelled' });
+    expect(upstream.calls).toEqual([{ service: 'orders', method: 'POST', path: '/orders/o%201/cancel', body: undefined }]);
+  });
 });
