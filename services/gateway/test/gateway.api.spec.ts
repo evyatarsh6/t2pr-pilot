@@ -67,6 +67,24 @@ describe('gateway API', () => {
     expect(upstream.calls).toEqual([{ service: 'catalog', method: 'GET', path: '/products/o%201', body: undefined }]);
   });
 
+  it('GET /api/products/:id/reviews goes to the catalog', async () => {
+    upstream.reply = { status: 200, body: [{ id: 'r-1' }] };
+    await request(app.getHttpServer()).get('/api/products/p-1/reviews').expect(200, [{ id: 'r-1' }]);
+    expect(upstream.calls).toEqual([{ service: 'catalog', method: 'GET', path: '/products/p-1/reviews', body: undefined }]);
+  });
+
+  it('POST /api/products/:id/reviews forwards the body to the catalog', async () => {
+    upstream.reply = { status: 201, body: { id: 'r-1' } };
+    const review = { author: 'Dana', rating: 5 };
+    await request(app.getHttpServer()).post('/api/products/p-1/reviews').send(review).expect(201, { id: 'r-1' });
+    expect(upstream.calls[0]).toEqual({ service: 'catalog', method: 'POST', path: '/products/p-1/reviews', body: review });
+  });
+
+  it('POST /api/products/:id/reviews passes a 400 through', async () => {
+    upstream.reply = { status: 400, body: { message: 'Validation failed' } };
+    await request(app.getHttpServer()).post('/api/products/p-1/reviews').send({ rating: 6 }).expect(400);
+  });
+
   it('GET /api/orders goes to the order service', async () => {
     upstream.reply = { status: 200, body: [{ id: 'o-1' }] };
     await request(app.getHttpServer()).get('/api/orders').expect(200, [{ id: 'o-1' }]);
