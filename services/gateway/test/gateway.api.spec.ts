@@ -84,4 +84,17 @@ describe('gateway API', () => {
     await request(app.getHttpServer()).post('/api/orders/o%201/cancel').expect(200, { id: 'o 1', status: 'cancelled' });
     expect(upstream.calls).toEqual([{ service: 'orders', method: 'POST', path: '/orders/o%201/cancel', body: undefined }]);
   });
+
+  it('GET /api/products/:id/reviews goes to the catalog', async () => {
+    upstream.reply = { status: 200, body: [{ id: 'r-1' }] };
+    await request(app.getHttpServer()).get('/api/products/p-1/reviews').expect(200, [{ id: 'r-1' }]);
+    expect(upstream.calls).toEqual([{ service: 'catalog', method: 'GET', path: '/products/p-1/reviews', body: undefined }]);
+  });
+
+  it('POST /api/products/:id/reviews forwards the body to the catalog', async () => {
+    upstream.reply = { status: 201, body: { id: 'r-1' } };
+    const review = { author: 'Dana', rating: 4 };
+    await request(app.getHttpServer()).post('/api/products/p-1/reviews').send(review).expect(201, { id: 'r-1' });
+    expect(upstream.calls).toEqual([{ service: 'catalog', method: 'POST', path: '/products/p-1/reviews', body: review }]);
+  });
 });

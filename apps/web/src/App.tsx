@@ -1,4 +1,4 @@
-import type { Order, Product } from '@t2pr/shared';
+import type { CreateReviewInput, Order, ProductWithRating } from '@t2pr/shared';
 import { useCallback, useEffect, useState } from 'react';
 import type { ShopApi } from './api';
 import { addToCart, cartItems, removeFromCart, type Cart } from './cart';
@@ -7,7 +7,7 @@ import { OrderList } from './components/OrderList';
 import { ProductList } from './components/ProductList';
 
 export function App({ api }: { api: ShopApi }) {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<ProductWithRating[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [cart, setCart] = useState<Cart>({});
   const [busy, setBusy] = useState(false);
@@ -54,12 +54,25 @@ export function App({ api }: { api: ShopApi }) {
     }
   }
 
+  async function review(productId: string, input: CreateReviewInput) {
+    try {
+      await api.addReview(productId, input);
+      await refresh();
+    } catch (e) {
+      setError(`Review failed: ${(e as Error).message}`);
+    }
+  }
+
   return (
     <main>
       <h1>Brew Supply</h1>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
-      <ProductList products={products} onAdd={(p) => setCart((c) => addToCart(c, p))} />
+      <ProductList
+        products={products}
+        onAdd={(p) => setCart((c) => addToCart(c, p))}
+        onReview={(id, input) => void review(id, input)}
+      />
       <CartPanel
         cart={cart}
         products={products}
