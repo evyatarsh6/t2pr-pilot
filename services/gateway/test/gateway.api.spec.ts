@@ -84,4 +84,35 @@ describe('gateway API', () => {
     await request(app.getHttpServer()).post('/api/orders/o%201/cancel').expect(200, { id: 'o 1', status: 'cancelled' });
     expect(upstream.calls).toEqual([{ service: 'orders', method: 'POST', path: '/orders/o%201/cancel', body: undefined }]);
   });
+
+  it('GET /api/wishlists/:email goes to the catalog', async () => {
+    upstream.reply = { status: 200, body: { email: 'dana@example.com', items: [] } };
+    await request(app.getHttpServer())
+      .get('/api/wishlists/dana@example.com')
+      .expect(200, { email: 'dana@example.com', items: [] });
+    expect(upstream.calls).toEqual([
+      { service: 'catalog', method: 'GET', path: '/wishlists/dana%40example.com', body: undefined },
+    ]);
+  });
+
+  it('POST /api/wishlists/:email/items forwards the body to the catalog', async () => {
+    upstream.reply = { status: 200, body: { email: 'dana@example.com', items: [] } };
+    await request(app.getHttpServer())
+      .post('/api/wishlists/dana@example.com/items')
+      .send({ productId: 'p-1' })
+      .expect(200, { email: 'dana@example.com', items: [] });
+    expect(upstream.calls).toEqual([
+      { service: 'catalog', method: 'POST', path: '/wishlists/dana%40example.com/items', body: { productId: 'p-1' } },
+    ]);
+  });
+
+  it('DELETE /api/wishlists/:email/items/:productId goes to the catalog', async () => {
+    upstream.reply = { status: 404, body: { message: 'not in the wishlist' } };
+    await request(app.getHttpServer())
+      .delete('/api/wishlists/dana@example.com/items/p-1')
+      .expect(404, { message: 'not in the wishlist' });
+    expect(upstream.calls).toEqual([
+      { service: 'catalog', method: 'DELETE', path: '/wishlists/dana%40example.com/items/p-1', body: undefined },
+    ]);
+  });
 });
