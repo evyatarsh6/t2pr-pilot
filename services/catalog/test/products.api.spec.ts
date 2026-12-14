@@ -46,4 +46,48 @@ describe('catalog API', () => {
   it('PATCH /products/:id/stock answers 409 when stock would go negative', async () => {
     await request(app.getHttpServer()).patch('/products/p-2/stock').send({ delta: -50 }).expect(409);
   });
+
+  it('POST /products/:id/reviews stores a review', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/products/p-1/reviews')
+      .send({ author: '  Dana ', rating: 5, text: 'Great beans' })
+      .expect(201);
+    expect(res.body).toMatchObject({ id: 'r-1', productId: 'p-1', author: 'Dana', rating: 5, text: 'Great beans' });
+    expect(typeof res.body.createdAt).toBe('string');
+  });
+
+  it('GET /products/:id/reviews returns the reviews newest first', async () => {
+    await request(app.getHttpServer()).post('/products/p-1/reviews').send({ author: 'First', rating: 3 }).expect(201);
+    await request(app.getHttpServer()).post('/products/p-1/reviews').send({ author: 'Second', rating: 4 }).expect(201);
+    const res = await request(app.getHttpServer()).get('/products/p-1/reviews').expect(200);
+    expect(res.body.map((r: { author: string }) => r.author)).toEqual(['Second', 'First']);
+  });
+
+  it('review routes answer 404 for an unknown product', async () => {
+    await request(app.getHttpServer()).post('/products/p-999/reviews').send({ author: 'Dana', rating: 5 }).expect(404);
+    await request(app.getHttpServer()).get('/products/p-999/reviews').expect(404);
+  });
+
+  it('POST /products/:id/reviews answers 400 for an invalid review', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/products/p-1/reviews')
+      .send({ author: 'Dana', rating: 6 })
+      .expect(400);
+    expect(res.body.issues.map((i: { path: string }) => i.path)).toEqual(['rating']);
+  });
+
+  it('GET /products includes the average and count', async () => {
+    await request(app.getHttpServer()).post('/products/p-1/reviews').send({ author: 'A', rating: 4 }).expect(201);
+    await request(app.getHttpServer()).post('/products/p-1/reviews').send({ author: 'B', rating: 5 }).expect(201);
+    const list = await request(app.getHttpServer()).get('/products').expect(200);
+    const p1 = list.body.find((p: { id: string }) => p.id === 'p-1');
+    expect(p1.rating).toEqual({ average: 4.5, count: 2 });
+    const one = await request(app.getHttpServer()).get('/products/p-1').expect(200);
+    expect(one.body.rating).toEqual({ average: 4.5, count: 2 });
+  });
+
+  it('a product with no review has rating 0 and count 0', async () => {
+    const res = await request(app.getHttpServer()).get('/products/p-2').expect(200);
+    expect(res.body.rating).toEqual({ average: 0, count: 0 });
+  });
 });

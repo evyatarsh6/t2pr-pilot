@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
-import type { AdjustStockInput, CreateProductInput } from '@t2pr/shared';
-import { adjustStockSchema, createProductSchema } from '@t2pr/shared';
+import type { AdjustStockInput, CreateProductInput, CreateReviewInput } from '@t2pr/shared';
+import { adjustStockSchema, createProductSchema, createReviewSchema } from '@t2pr/shared';
 import { ZodValidationPipe } from '../zod-validation.pipe.js';
 import { ProductsService } from './products.service.js';
 
@@ -26,5 +26,15 @@ export class ProductsController {
   @Patch(':id/stock')
   adjustStock(@Param('id') id: string, @Body(new ZodValidationPipe(adjustStockSchema)) body: AdjustStockInput) {
     return this.products.adjustStock(id, body.delta);
+  }
+
+  @Get(':id/reviews')
+  listReviews(@Param('id') id: string) {
+    return this.products.listReviews(id);
+  }
+
+  @Post(':id/reviews')
+  addReview(@Param('id') id: string, @Body(new ZodValidationPipe(createReviewSchema)) body: CreateReviewInput) {
+    return this.products.addReview(id, body);
   }
 }
