@@ -2,10 +2,12 @@ import { formatCents, type Product } from '@t2pr/shared';
 
 interface Props {
   products: Product[];
+  canSave(product: Product): boolean;
   onAdd(product: Product): void;
+  onSave(product: Product): void;
 }
 
-export function ProductList({ products, onAdd }: Props) {
+export function ProductList({ products, canSave, onAdd, onSave }: Props) {
   return (
     <ul className="products">
       {products.map((p) => (
@@ -15,6 +17,9 @@ export function ProductList({ products, onAdd }: Props) {
           <small>{p.stock > 0 ? `${p.stock} in stock` : 'Out of stock'}</small>
           <button type="button" disabled={p.stock === 0} onClick={() => onAdd(p)} aria-label={`Add ${p.name}`}>
             Add
+          </button>
+          <button type="button" disabled={!canSave(p)} onClick={() => onSave(p)} aria-label={`Save ${p.name}`}>
+            Save
           </button>
         </li>
       ))}

@@ -1,5 +1,5 @@
 import type { Order, Product } from '@t2pr/shared';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { App } from './App';
@@ -12,6 +12,7 @@ const products: Product[] = [
 
 function fakeApi(overrides: Partial<ShopApi> = {}): ShopApi {
   const orders: Order[] = [];
+  const saved: Product[] = [];
   return {
     listProducts: vi.fn(async () => products),
     listOrders: vi.fn(async () => orders),
@@ -28,6 +29,17 @@ function fakeApi(overrides: Partial<ShopApi> = {}): ShopApi {
       return order;
     }),
     cancelOrder: vi.fn(async (id) => ({ ...orders[0]!, id, status: 'cancelled' as const })),
+    getWishlist: vi.fn(async (email: string) => ({ email, items: [...saved] })),
+    addToWishlist: vi.fn(async (email: string, productId: string) => {
+      const product = products.find((p) => p.id === productId)!;
+      if (!saved.includes(product)) saved.push(product);
+      return { email, items: [...saved] };
+    }),
+    removeFromWishlist: vi.fn(async (email: string, productId: string) => {
+      const index = saved.findIndex((p) => p.id === productId);
+      if (index >= 0) saved.splice(index, 1);
+      return { email, items: [...saved] };
+    }),
     ...overrides,
   };
 }
@@ -72,5 +84,27 @@ describe('App', () => {
   it('shows an error when the shop cannot load', async () => {
     render(<App api={fakeApi({ listProducts: vi.fn(async () => Promise.reject(new Error('HTTP 502'))) })} />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the shop: HTTP 502');
+  });
+
+  it('disables Save until a wishlist email is set', async () => {
+    render(<App api={fakeApi()} />);
+    expect(await screen.findByRole('button', { name: 'Save Beans' })).toBeDisabled();
+  });
+
+  it('saves a product to the wishlist and removes it', async () => {
+    const api = fakeApi();
+    const user = userEvent.setup();
+    render(<App api={api} />);
+    await screen.findByRole('button', { name: 'Save Beans' });
+    await user.type(screen.getByLabelText('Wishlist email'), 'dana@example.com');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save Beans' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Save Beans' }));
+    const panel = screen.getByRole('region', { name: 'Saved' });
+    expect(await within(panel).findByText('Beans')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save Beans' })).toBeDisabled();
+    expect(api.addToWishlist).toHaveBeenCalledWith('dana@example.com', 'p-1');
+    await user.click(screen.getByRole('button', { name: 'Remove Beans from saved' }));
+    await waitFor(() => expect(within(panel).queryByText('Beans')).not.toBeInTheDocument());
+    expect(api.removeFromWishlist).toHaveBeenCalledWith('dana@example.com', 'p-1');
   });
 });
