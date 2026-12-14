@@ -5,8 +5,8 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import type { CreateOrderInput, Order, OrderLine } from '@t2pr/shared';
-import { orderTotal } from '@t2pr/shared';
+import type { CreateOrderInput, Order, OrderLine, OrderStatus } from '@t2pr/shared';
+import { canChangeOrderStatus, orderTotal } from '@t2pr/shared';
 import { CatalogClient, CatalogUnavailableError } from '../catalog/catalog.client.js';
 import { OrdersRepository } from './orders.repository.js';
 
@@ -65,12 +65,24 @@ export class OrdersService {
     });
   }
 
-  /** Cancels a placed order and returns its stock to the catalog. Cancelling twice is refused. */
+  /** Cancels a placed order and returns its stock to the catalog. Any other status is refused with 409. */
   async cancel(id: string): Promise<Order> {
     const order = this.get(id);
-    if (order.status === 'cancelled') throw new ConflictException(`Order ${id} is already cancelled`);
+    if (!canChangeOrderStatus(order.status, 'cancelled')) {
+      throw new ConflictException(statusChangeRefused(id, order.status, 'cancelled'));
+    }
     await this.release(order.lines);
     return this.repo.save({ ...order, status: 'cancelled' });
+  }
+
+  /** Moves an order to another status if the change is allowed (409 otherwise). Cancelling goes through cancel(), so the stock comes back. */
+  async changeStatus(id: string, status: OrderStatus): Promise<Order> {
+    if (status === 'cancelled') return this.cancel(id);
+    const order = this.get(id);
+    if (!canChangeOrderStatus(order.status, status)) {
+      throw new ConflictException(statusChangeRefused(id, order.status, status));
+    }
+    return this.repo.save({ ...order, status });
   }
 
   private async release(items: { productId: string; quantity: number }[]): Promise<void> {
@@ -82,6 +94,10 @@ export class OrdersService {
       }
     }
   }
+}
+
+function statusChangeRefused(id: string, from: OrderStatus, to: OrderStatus): string {
+  return `Order ${id} cannot change from ${from} to ${to}`;
 }
 
 function mergeDuplicateItems(items: CreateOrderInput['items']): CreateOrderInput['items'] {
