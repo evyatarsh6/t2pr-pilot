@@ -84,4 +84,20 @@ describe('gateway API', () => {
     await request(app.getHttpServer()).post('/api/orders/o%201/cancel').expect(200, { id: 'o 1', status: 'cancelled' });
     expect(upstream.calls).toEqual([{ service: 'orders', method: 'POST', path: '/orders/o%201/cancel', body: undefined }]);
   });
+
+  it('PATCH /api/orders/:id/status forwards the body to the order service', async () => {
+    upstream.reply = { status: 200, body: { id: 'o 1', status: 'shipped' } };
+    await request(app.getHttpServer())
+      .patch('/api/orders/o%201/status')
+      .send({ status: 'shipped' })
+      .expect(200, { id: 'o 1', status: 'shipped' });
+    expect(upstream.calls).toEqual([
+      { service: 'orders', method: 'PATCH', path: '/orders/o%201/status', body: { status: 'shipped' } },
+    ]);
+  });
+
+  it('PATCH /api/orders/:id/status passes a 409 through', async () => {
+    upstream.reply = { status: 409, body: { message: 'Cannot change order o-1 from delivered to shipped' } };
+    await request(app.getHttpServer()).patch('/api/orders/o-1/status').send({ status: 'shipped' }).expect(409);
+  });
 });
