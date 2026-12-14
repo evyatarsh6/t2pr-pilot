@@ -5,8 +5,8 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import type { CreateOrderInput, Order, OrderLine } from '@t2pr/shared';
-import { orderTotal } from '@t2pr/shared';
+import type { CreateOrderInput, Order, OrderLine, OrderStatus } from '@t2pr/shared';
+import { canChangeOrderStatus, orderTotal } from '@t2pr/shared';
 import { CatalogClient, CatalogUnavailableError } from '../catalog/catalog.client.js';
 import { OrdersRepository } from './orders.repository.js';
 
@@ -65,12 +65,24 @@ export class OrdersService {
     });
   }
 
-  /** Cancels a placed order and returns its stock to the catalog. Cancelling twice is refused. */
+  /** Cancels a placed order and returns its stock to the catalog. Only a placed order can be cancelled. */
   async cancel(id: string): Promise<Order> {
     const order = this.get(id);
-    if (order.status === 'cancelled') throw new ConflictException(`Order ${id} is already cancelled`);
+    if (!canChangeOrderStatus(order.status, 'cancelled')) {
+      throw new ConflictException(`Cannot change order ${id} from ${order.status} to cancelled`);
+    }
     await this.release(order.lines);
     return this.repo.save({ ...order, status: 'cancelled' });
+  }
+
+  /** Applies an allowed status change; a refused change answers 409 naming both statuses. Cancelling goes through cancel() so stock is given back. */
+  async changeStatus(id: string, status: OrderStatus): Promise<Order> {
+    const order = this.get(id); // 404 for an unknown order
+    if (!canChangeOrderStatus(order.status, status)) {
+      throw new ConflictException(`Cannot change order ${id} from ${order.status} to ${status}`);
+    }
+    if (status === 'cancelled') return this.cancel(id);
+    return this.repo.save({ ...order, status });
   }
 
   private async release(items: { productId: string; quantity: number }[]): Promise<void> {
