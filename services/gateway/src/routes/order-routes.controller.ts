@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { UpstreamClient } from '../upstream/upstream.client.js';
 
@@ -31,6 +31,13 @@ export class OrderRoutesController {
   @Post(':id/cancel')
   async cancel(@Param('id') id: string, @Res({ passthrough: true }) res: Response) {
     const reply = await this.upstream.send('orders', 'POST', ['orders', id, 'cancel']);
+    res.status(reply.status);
+    return reply.body;
+  }
+
+  @Patch(':id/status')
+  async changeStatus(@Param('id') id: string, @Body() body: unknown, @Res({ passthrough: true }) res: Response) {
+    const reply = await this.upstream.send('orders', 'PATCH', ['orders', id, 'status'], { body });
     res.status(reply.status);
     return reply.body;
   }

@@ -50,4 +50,46 @@ describe('orders API', () => {
     const res = await request(app.getHttpServer()).post('/orders/o-1/cancel').expect(200);
     expect(res.body.status).toBe('cancelled');
   });
+
+  it('PATCH /orders/:id/status ships the order', async () => {
+    await request(app.getHttpServer())
+      .post('/orders')
+      .send({ customerEmail: 'dana@example.com', items: [{ productId: 'p-1', quantity: 1 }] })
+      .expect(201);
+    const res = await request(app.getHttpServer()).patch('/orders/o-1/status').send({ status: 'shipped' }).expect(200);
+    expect(res.body).toMatchObject({ id: 'o-1', status: 'shipped' });
+  });
+
+  it('PATCH /orders/:id/status answers 409 for a refused change', async () => {
+    await request(app.getHttpServer())
+      .post('/orders')
+      .send({ customerEmail: 'dana@example.com', items: [{ productId: 'p-1', quantity: 1 }] })
+      .expect(201);
+    const res = await request(app.getHttpServer()).patch('/orders/o-1/status').send({ status: 'delivered' }).expect(409);
+    expect(res.body.message).toBe('Order o-1 cannot change from placed to delivered');
+  });
+
+  it('PATCH /orders/:id/status answers 404 for an unknown order', async () => {
+    const res = await request(app.getHttpServer()).patch('/orders/o-9/status').send({ status: 'shipped' }).expect(404);
+    expect(res.body.message).toBe('Order o-9 not found');
+  });
+
+  it('PATCH /orders/:id/status validates the body', async () => {
+    await request(app.getHttpServer())
+      .post('/orders')
+      .send({ customerEmail: 'dana@example.com', items: [{ productId: 'p-1', quantity: 1 }] })
+      .expect(201);
+    const res = await request(app.getHttpServer()).patch('/orders/o-1/status').send({ status: 'lost' }).expect(400);
+    expect(res.body.message).toBe('Validation failed');
+  });
+
+  it('POST /orders/:id/cancel refuses a shipped order', async () => {
+    await request(app.getHttpServer())
+      .post('/orders')
+      .send({ customerEmail: 'dana@example.com', items: [{ productId: 'p-1', quantity: 1 }] })
+      .expect(201);
+    await request(app.getHttpServer()).patch('/orders/o-1/status').send({ status: 'shipped' }).expect(200);
+    const res = await request(app.getHttpServer()).post('/orders/o-1/cancel').expect(409);
+    expect(res.body.message).toBe('Order o-1 cannot change from shipped to cancelled');
+  });
 });

@@ -28,7 +28,19 @@ function fakeApi(overrides: Partial<ShopApi> = {}): ShopApi {
       return order;
     }),
     cancelOrder: vi.fn(async (id) => ({ ...orders[0]!, id, status: 'cancelled' as const })),
+    changeOrderStatus: vi.fn(async (id, status) => ({ ...orders[0]!, id, status })),
     ...overrides,
+  };
+}
+
+function order(id: string, status: Order['status']): Order {
+  return {
+    id,
+    customerEmail: 'dana@example.com',
+    lines: [],
+    totalCents: 2490,
+    status,
+    createdAt: '2026-01-01T00:00:00.000Z',
   };
 }
 
@@ -53,6 +65,49 @@ describe('App', () => {
       items: [{ productId: 'p-1', quantity: 1 }],
     });
     expect(await screen.findByRole('button', { name: 'Cancel o-1' })).toBeInTheDocument();
+  });
+
+  it('shows the actions each status allows', async () => {
+    render(
+      <App
+        api={fakeApi({
+          listOrders: vi.fn(async () => [
+            order('o-1', 'placed'),
+            order('o-2', 'shipped'),
+            order('o-3', 'delivered'),
+            order('o-4', 'cancelled'),
+          ]),
+        })}
+      />,
+    );
+    await screen.findByRole('button', { name: 'Mark shipped o-1' });
+    expect(screen.getByRole('button', { name: 'Cancel o-1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mark delivered o-2' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mark delivered o-1' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mark shipped o-2' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cancel o-2' })).toBeNull();
+    for (const id of ['o-3', 'o-4']) {
+      expect(screen.queryByRole('button', { name: `Mark shipped ${id}` })).toBeNull();
+      expect(screen.queryByRole('button', { name: `Mark delivered ${id}` })).toBeNull();
+      expect(screen.queryByRole('button', { name: `Cancel ${id}` })).toBeNull();
+    }
+  });
+
+  it('marks an order shipped and reloads the list', async () => {
+    const list: Order[] = [order('o-1', 'placed')];
+    const api = fakeApi({
+      listOrders: vi.fn(async () => [...list]),
+      changeOrderStatus: vi.fn(async (id, status) => {
+        list[0] = { ...list[0]!, status };
+        return list[0]!;
+      }),
+    });
+    const user = userEvent.setup();
+    render(<App api={api} />);
+    await user.click(await screen.findByRole('button', { name: 'Mark shipped o-1' }));
+    expect(api.changeOrderStatus).toHaveBeenCalledWith('o-1', 'shipped');
+    expect(await screen.findByRole('button', { name: 'Mark delivered o-1' })).toBeInTheDocument();
+    expect(api.listOrders).toHaveBeenCalledTimes(2);
   });
 
   it('shows the error when the order is refused', async () => {
