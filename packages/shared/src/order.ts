@@ -12,8 +12,23 @@ export const createOrderSchema = z.object({
 });
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
-export const orderStatuses = ['placed', 'cancelled'] as const;
+export const orderStatuses = ['placed', 'shipped', 'delivered', 'cancelled'] as const;
 export type OrderStatus = (typeof orderStatuses)[number];
+
+const allowedStatusChanges: Record<OrderStatus, readonly OrderStatus[]> = {
+  placed: ['shipped', 'cancelled'],
+  shipped: ['delivered'],
+  delivered: [],
+  cancelled: [],
+};
+
+/** The one rule for order status changes, used by the order service and the web app. */
+export function canChangeOrderStatus(from: OrderStatus, to: OrderStatus): boolean {
+  return allowedStatusChanges[from].includes(to);
+}
+
+export const changeOrderStatusSchema = z.object({ status: z.enum(orderStatuses) });
+export type ChangeOrderStatusInput = z.infer<typeof changeOrderStatusSchema>;
 
 export interface OrderLine {
   productId: string;
