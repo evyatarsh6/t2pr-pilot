@@ -1,4 +1,4 @@
-import { createOrderSchema, orderTotal } from './order.js';
+import { canChangeOrderStatus, changeOrderStatusSchema, createOrderSchema, orderTotal } from './order.js';
 import { formatCents } from './money.js';
 
 describe('createOrderSchema', () => {
@@ -23,6 +23,38 @@ describe('createOrderSchema', () => {
 describe('orderTotal', () => {
   it('sums line totals in cents', () => {
     expect(orderTotal([{ lineTotalCents: 250 }, { lineTotalCents: 1999 }])).toBe(2249);
+  });
+});
+
+describe('canChangeOrderStatus', () => {
+  it.each([
+    ['placed', 'shipped'],
+    ['shipped', 'delivered'],
+    ['placed', 'cancelled'],
+  ] as const)('allows %s -> %s', (from, to) => {
+    expect(canChangeOrderStatus(from, to)).toBe(true);
+  });
+
+  it.each([
+    ['delivered', 'shipped'],
+    ['shipped', 'cancelled'],
+    ['cancelled', 'placed'],
+    ['delivered', 'cancelled'],
+    ['placed', 'delivered'],
+    ['placed', 'placed'],
+  ] as const)('refuses %s -> %s', (from, to) => {
+    expect(canChangeOrderStatus(from, to)).toBe(false);
+  });
+});
+
+describe('changeOrderStatusSchema', () => {
+  it('accepts a known status', () => {
+    expect(changeOrderStatusSchema.safeParse({ status: 'shipped' }).success).toBe(true);
+  });
+
+  it('rejects an unknown status and a missing status', () => {
+    expect(changeOrderStatusSchema.safeParse({ status: 'lost' }).success).toBe(false);
+    expect(changeOrderStatusSchema.safeParse({}).success).toBe(false);
   });
 });
 

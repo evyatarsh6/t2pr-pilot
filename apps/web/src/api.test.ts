@@ -8,6 +8,15 @@ describe('createApi', () => {
     expect(fetchFn).toHaveBeenCalledWith('/api/products', expect.objectContaining({}));
   });
 
+  it('changes an order status with PATCH', async () => {
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ id: 'o-1', status: 'shipped' }), { status: 200 }));
+    await createApi('/api', fetchFn as unknown as typeof fetch).changeOrderStatus('o-1', 'shipped');
+    expect(fetchFn).toHaveBeenCalledWith(
+      '/api/orders/o-1/status',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ status: 'shipped' }) }),
+    );
+  });
+
   it('turns an error answer into ApiError with the message', async () => {
     const fetchFn = vi.fn(async () => new Response(JSON.stringify({ message: 'Order o-9 not found' }), { status: 404 }));
     const api = createApi('/api', fetchFn as unknown as typeof fetch);

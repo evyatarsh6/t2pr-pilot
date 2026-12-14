@@ -1,4 +1,4 @@
-import type { Order, Product } from '@t2pr/shared';
+import type { Order, OrderStatus, Product } from '@t2pr/shared';
 import { useCallback, useEffect, useState } from 'react';
 import type { ShopApi } from './api';
 import { addToCart, cartItems, removeFromCart, type Cart } from './cart';
@@ -54,6 +54,15 @@ export function App({ api }: { api: ShopApi }) {
     }
   }
 
+  async function changeStatus(id: string, status: OrderStatus) {
+    try {
+      await api.changeOrderStatus(id, status);
+      await refresh();
+    } catch (e) {
+      setError(`Status change failed: ${(e as Error).message}`);
+    }
+  }
+
   return (
     <main>
       <h1>Brew Supply</h1>
@@ -67,7 +76,7 @@ export function App({ api }: { api: ShopApi }) {
         onRemove={(id) => setCart((c) => removeFromCart(c, id))}
         onCheckout={checkout}
       />
-      <OrderList orders={orders} onCancel={cancel} />
+      <OrderList orders={orders} onCancel={cancel} onChangeStatus={changeStatus} />
     </main>
   );
 }
