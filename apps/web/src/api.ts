@@ -1,4 +1,4 @@
-import type { CreateOrderInput, Order, Product } from '@t2pr/shared';
+import type { CreateOrderInput, Order, Product, Wishlist } from '@t2pr/shared';
 
 /** Everything the web app asks of the gateway. Components get it as a prop, so tests pass a fake. */
 export interface ShopApi {
@@ -6,6 +6,9 @@ export interface ShopApi {
   placeOrder(input: CreateOrderInput): Promise<Order>;
   listOrders(): Promise<Order[]>;
   cancelOrder(id: string): Promise<Order>;
+  getWishlist(email: string): Promise<Wishlist>;
+  addToWishlist(email: string, productId: string): Promise<Wishlist>;
+  removeFromWishlist(email: string, productId: string): Promise<Wishlist>;
 }
 
 export class ApiError extends Error {
@@ -33,5 +36,15 @@ export function createApi(baseUrl = '/api', fetchFn: typeof fetch = fetch): Shop
     placeOrder: (input) => call<Order>('/orders', { method: 'POST', body: JSON.stringify(input) }),
     listOrders: () => call<Order[]>('/orders'),
     cancelOrder: (id) => call<Order>(`/orders/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
+    getWishlist: (email) => call<Wishlist>(`/wishlists/${encodeURIComponent(email)}`),
+    addToWishlist: (email, productId) =>
+      call<Wishlist>(`/wishlists/${encodeURIComponent(email)}/items`, {
+        method: 'POST',
+        body: JSON.stringify({ productId }),
+      }),
+    removeFromWishlist: (email, productId) =>
+      call<Wishlist>(`/wishlists/${encodeURIComponent(email)}/items/${encodeURIComponent(productId)}`, {
+        method: 'DELETE',
+      }),
   };
 }
