@@ -12,6 +12,7 @@ const products: Product[] = [
 
 function fakeApi(overrides: Partial<ShopApi> = {}): ShopApi {
   const orders: Order[] = [];
+  const saved: Product[] = [];
   return {
     listProducts: vi.fn(async () => products),
     listOrders: vi.fn(async () => orders),
@@ -28,6 +29,17 @@ function fakeApi(overrides: Partial<ShopApi> = {}): ShopApi {
       return order;
     }),
     cancelOrder: vi.fn(async (id) => ({ ...orders[0]!, id, status: 'cancelled' as const })),
+    getWishlist: vi.fn(async (email: string) => ({ email, items: [...saved] })),
+    addToWishlist: vi.fn(async (email: string, productId: string) => {
+      const product = products.find((p) => p.id === productId)!;
+      if (!saved.includes(product)) saved.push(product);
+      return { email, items: [...saved] };
+    }),
+    removeFromWishlist: vi.fn(async (email: string, productId: string) => {
+      const index = saved.findIndex((p) => p.id === productId);
+      if (index >= 0) saved.splice(index, 1);
+      return { email, items: [...saved] };
+    }),
     ...overrides,
   };
 }
