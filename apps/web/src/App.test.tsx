@@ -1,13 +1,13 @@
-import type { Order, Product } from '@t2pr/shared';
+import type { Order, ProductWithRating } from '@t2pr/shared';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { App } from './App';
 import { ApiError, type ShopApi } from './api';
 
-const products: Product[] = [
-  { id: 'p-1', name: 'Beans', description: '', priceCents: 2490, stock: 5 },
-  { id: 'p-2', name: 'Kettle', description: '', priceCents: 5900, stock: 0 },
+const products: ProductWithRating[] = [
+  { id: 'p-1', name: 'Beans', description: '', priceCents: 2490, stock: 5, rating: { average: 4.3, count: 12 } },
+  { id: 'p-2', name: 'Kettle', description: '', priceCents: 5900, stock: 0, rating: { average: 0, count: 0 } },
 ];
 
 function fakeApi(overrides: Partial<ShopApi> = {}): ShopApi {
@@ -28,6 +28,7 @@ function fakeApi(overrides: Partial<ShopApi> = {}): ShopApi {
       return order;
     }),
     cancelOrder: vi.fn(async (id) => ({ ...orders[0]!, id, status: 'cancelled' as const })),
+    addReview: vi.fn(async (productId, input) => ({ id: 'r-1', productId, ...input, createdAt: '2026-01-01T00:00:00.000Z' })),
     ...overrides,
   };
 }
@@ -67,6 +68,44 @@ describe('App', () => {
     await user.type(screen.getByLabelText('Email'), 'dana@example.com');
     await user.click(screen.getByRole('button', { name: 'Place order' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Order failed: Not enough stock for Beans');
+  });
+
+  it('shows the rating of a rated product and No reviews yet otherwise', async () => {
+    render(<App api={fakeApi()} />);
+    expect(await screen.findByText('4.3 ★ (12)')).toBeInTheDocument();
+    expect(screen.getByText('No reviews yet')).toBeInTheDocument();
+  });
+
+  it('posts a review and reloads the products', async () => {
+    let current = products;
+    const api = fakeApi({
+      listProducts: vi.fn(async () => current),
+      addReview: vi.fn(async (productId, input) => {
+        current = products.map((p) => (p.id === productId ? { ...p, rating: { average: 4.2, count: 13 } } : p));
+        return { id: 'r-1', productId, ...input, createdAt: '2026-01-01T00:00:00.000Z' };
+      }),
+    });
+    const user = userEvent.setup();
+    render(<App api={api} />);
+    await user.type(await screen.findByLabelText('Author for Beans'), 'Dana');
+    await user.selectOptions(screen.getByLabelText('Rating for Beans'), '4');
+    await user.click(screen.getByRole('button', { name: 'Post review for Beans' }));
+    expect(await screen.findByText('4.2 ★ (13)')).toBeInTheDocument();
+    expect(api.addReview).toHaveBeenCalledWith('p-1', { author: 'Dana', rating: 4, text: undefined });
+    expect(api.listProducts).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the error when the review is refused', async () => {
+    const api = fakeApi({
+      addReview: vi.fn(async () => {
+        throw new ApiError(400, 'Validation failed');
+      }),
+    });
+    const user = userEvent.setup();
+    render(<App api={api} />);
+    await user.type(await screen.findByLabelText('Author for Beans'), 'Dana');
+    await user.click(screen.getByRole('button', { name: 'Post review for Beans' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Review failed: Validation failed');
   });
 
   it('shows an error when the shop cannot load', async () => {
