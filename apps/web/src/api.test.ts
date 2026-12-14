@@ -13,4 +13,13 @@ describe('createApi', () => {
     const api = createApi('/api', fetchFn as unknown as typeof fetch);
     await expect(api.cancelOrder('o-9')).rejects.toEqual(new ApiError(404, 'Order o-9 not found'));
   });
+
+  it('posts a review to the gateway', async () => {
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ id: 'r-1' }), { status: 201 }));
+    await createApi('/api', fetchFn as unknown as typeof fetch).addReview('p-1', { author: 'Dana', rating: 5 });
+    expect(fetchFn).toHaveBeenCalledWith(
+      '/api/products/p-1/reviews',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ author: 'Dana', rating: 5 }) }),
+    );
+  });
 });

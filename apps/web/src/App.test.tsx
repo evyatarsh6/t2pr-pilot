@@ -1,13 +1,13 @@
-import type { Order, Product } from '@t2pr/shared';
+import type { Order, RatedProduct } from '@t2pr/shared';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { App } from './App';
 import { ApiError, type ShopApi } from './api';
 
-const products: Product[] = [
-  { id: 'p-1', name: 'Beans', description: '', priceCents: 2490, stock: 5 },
-  { id: 'p-2', name: 'Kettle', description: '', priceCents: 5900, stock: 0 },
+const products: RatedProduct[] = [
+  { id: 'p-1', name: 'Beans', description: '', priceCents: 2490, stock: 5, rating: { average: 0, count: 0 } },
+  { id: 'p-2', name: 'Kettle', description: '', priceCents: 5900, stock: 0, rating: { average: 0, count: 0 } },
 ];
 
 function fakeApi(overrides: Partial<ShopApi> = {}): ShopApi {
@@ -28,6 +28,12 @@ function fakeApi(overrides: Partial<ShopApi> = {}): ShopApi {
       return order;
     }),
     cancelOrder: vi.fn(async (id) => ({ ...orders[0]!, id, status: 'cancelled' as const })),
+    addReview: vi.fn(async (productId, input) => ({
+      id: 'r-1',
+      productId,
+      ...input,
+      createdAt: new Date().toISOString(),
+    })),
     ...overrides,
   };
 }
