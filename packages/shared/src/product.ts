@@ -17,3 +17,11 @@ export const adjustStockSchema = z.object({
   delta: z.number().int(),
 });
 export type AdjustStockInput = z.infer<typeof adjustStockSchema>;
+
+/** Average of a product's review ratings, rounded to one decimal; { average: 0, count: 0 } when it has none. */
+export interface ProductRating {
+  average: number;
+  count: number;
+}
+/** A product as GET /products and GET /products/:id return it. */
+export type RatedProduct = Product & { rating: ProductRating };

@@ -1,11 +1,12 @@
-import type { CreateOrderInput, Order, Product } from '@t2pr/shared';
+import type { CreateOrderInput, CreateReviewInput, Order, RatedProduct, Review } from '@t2pr/shared';
 
 /** Everything the web app asks of the gateway. Components get it as a prop, so tests pass a fake. */
 export interface ShopApi {
-  listProducts(): Promise<Product[]>;
+  listProducts(): Promise<RatedProduct[]>;
   placeOrder(input: CreateOrderInput): Promise<Order>;
   listOrders(): Promise<Order[]>;
   cancelOrder(id: string): Promise<Order>;
+  addReview(productId: string, input: CreateReviewInput): Promise<Review>;
 }
 
 export class ApiError extends Error {
@@ -29,9 +30,11 @@ export function createApi(baseUrl = '/api', fetchFn: typeof fetch = fetch): Shop
   }
 
   return {
-    listProducts: () => call<Product[]>('/products'),
+    listProducts: () => call<RatedProduct[]>('/products'),
     placeOrder: (input) => call<Order>('/orders', { method: 'POST', body: JSON.stringify(input) }),
     listOrders: () => call<Order[]>('/orders'),
     cancelOrder: (id) => call<Order>(`/orders/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
+    addReview: (productId, input) =>
+      call<Review>(`/products/${encodeURIComponent(productId)}/reviews`, { method: 'POST', body: JSON.stringify(input) }),
   };
 }

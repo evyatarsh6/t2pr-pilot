@@ -1,12 +1,13 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ProductsRepository } from './products.repository.js';
 import { ProductsService } from './products.service.js';
+import { ReviewsRepository } from './reviews.repository.js';
 
 describe('ProductsService', () => {
   let service: ProductsService;
 
   beforeEach(() => {
-    service = new ProductsService(new ProductsRepository());
+    service = new ProductsService(new ProductsRepository(), new ReviewsRepository());
   });
 
   it('lists the seeded products', () => {
