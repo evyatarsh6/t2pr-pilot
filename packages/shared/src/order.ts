@@ -12,8 +12,14 @@ export const createOrderSchema = z.object({
 });
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
-export const orderStatuses = ['placed', 'cancelled'] as const;
+export const orderStatuses = ['placed', 'shipped', 'delivered', 'cancelled'] as const;
 export type OrderStatus = (typeof orderStatuses)[number];
+
+/** Body of PATCH /orders/:id/status: the status the order moves to. */
+export const changeOrderStatusSchema = z.object({
+  status: z.enum(orderStatuses),
+});
+export type ChangeOrderStatusInput = z.infer<typeof changeOrderStatusSchema>;
 
 export interface OrderLine {
   productId: string;
@@ -35,4 +41,16 @@ export interface Order {
 /** Sums the lines of an order. Kept here so the web app shows the same total the service stores. */
 export function orderTotal(lines: Pick<OrderLine, 'lineTotalCents'>[]): Cents {
   return lines.reduce((sum, line) => sum + line.lineTotalCents, 0);
+}
+
+const allowedStatusChanges: Record<OrderStatus, readonly OrderStatus[]> = {
+  placed: ['shipped', 'cancelled'],
+  shipped: ['delivered'],
+  delivered: [],
+  cancelled: [],
+};
+
+/** Whether an order may move from one status to another: placed -> shipped -> delivered, or placed -> cancelled. */
+export function canChangeOrderStatus(from: OrderStatus, to: OrderStatus): boolean {
+  return allowedStatusChanges[from].includes(to);
 }

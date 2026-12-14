@@ -1,4 +1,4 @@
-import { createOrderSchema, orderTotal } from './order.js';
+import { canChangeOrderStatus, createOrderSchema, orderTotal } from './order.js';
 import { formatCents } from './money.js';
 
 describe('createOrderSchema', () => {
@@ -23,6 +23,28 @@ describe('createOrderSchema', () => {
 describe('orderTotal', () => {
   it('sums line totals in cents', () => {
     expect(orderTotal([{ lineTotalCents: 250 }, { lineTotalCents: 1999 }])).toBe(2249);
+  });
+});
+
+describe('canChangeOrderStatus', () => {
+  it.each([
+    ['placed', 'shipped'],
+    ['shipped', 'delivered'],
+    ['placed', 'cancelled'],
+  ] as const)('allows %s -> %s', (from, to) => {
+    expect(canChangeOrderStatus(from, to)).toBe(true);
+  });
+
+  it.each([
+    ['delivered', 'shipped'],
+    ['shipped', 'cancelled'],
+    ['delivered', 'cancelled'],
+    ['cancelled', 'placed'],
+    ['placed', 'delivered'],
+    ['placed', 'placed'],
+    ['cancelled', 'cancelled'],
+  ] as const)('refuses %s -> %s', (from, to) => {
+    expect(canChangeOrderStatus(from, to)).toBe(false);
   });
 });
 
