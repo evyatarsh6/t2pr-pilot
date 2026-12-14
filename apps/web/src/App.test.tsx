@@ -75,6 +75,50 @@ describe('App', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Order failed: Not enough stock for Beans');
   });
 
+  it('shows the rating of a rated product and "No reviews yet" otherwise', async () => {
+    const api = fakeApi({
+      listProducts: vi.fn(async () => [{ ...products[0]!, rating: { average: 4.3, count: 12 } }, products[1]!]),
+    });
+    render(<App api={api} />);
+    expect(await screen.findByText('4.3 ★ (12)')).toBeInTheDocument();
+    expect(screen.getByText('No reviews yet')).toBeInTheDocument();
+  });
+
+  it('posting a review calls the API and reloads the products', async () => {
+    let rated = false;
+    const api = fakeApi({
+      listProducts: vi.fn(async () =>
+        rated ? [{ ...products[0]!, rating: { average: 5, count: 1 } }, products[1]!] : products,
+      ),
+      addReview: vi.fn(async (productId, input) => {
+        rated = true;
+        return { id: 'r-1', productId, ...input, createdAt: '2026-01-01T00:00:00.000Z' };
+      }),
+    });
+    const user = userEvent.setup();
+    render(<App api={api} />);
+    await user.type(await screen.findByLabelText('Your name for Beans'), 'Dana');
+    await user.selectOptions(screen.getByLabelText('Rating for Beans'), '5');
+    await user.type(screen.getByLabelText('Review of Beans'), 'Great');
+    await user.click(screen.getByRole('button', { name: 'Post review for Beans' }));
+    expect(api.addReview).toHaveBeenCalledWith('p-1', { author: 'Dana', rating: 5, text: 'Great' });
+    expect(await screen.findByText('5.0 ★ (1)')).toBeInTheDocument();
+    expect(api.listProducts).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the error when the review is refused', async () => {
+    const api = fakeApi({
+      addReview: vi.fn(async () => {
+        throw new ApiError(400, 'Validation failed');
+      }),
+    });
+    const user = userEvent.setup();
+    render(<App api={api} />);
+    await user.type(await screen.findByLabelText('Your name for Beans'), 'Dana');
+    await user.click(screen.getByRole('button', { name: 'Post review for Beans' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Review failed: Validation failed');
+  });
+
   it('shows an error when the shop cannot load', async () => {
     render(<App api={fakeApi({ listProducts: vi.fn(async () => Promise.reject(new Error('HTTP 502'))) })} />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the shop: HTTP 502');
